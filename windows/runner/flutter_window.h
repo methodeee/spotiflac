@@ -19,6 +19,9 @@ class FlutterWindow : public Win32Window {
   explicit FlutterWindow(const flutter::DartProject& project);
   virtual ~FlutterWindow();
 
+  // Used by the optional TV executable at startup.
+  bool SetWindowMode(const std::string& mode);
+
  protected:
   bool OnCreate() override;
   void OnDestroy() override;
@@ -43,7 +46,6 @@ class FlutterWindow : public Win32Window {
   // Moves the window with the mouse, as dragging a title bar does.
   void StartDrag();
 
-  bool SetWindowMode(const std::string& mode);
   void NotifyWindowMode();
   void FitFullScreen();
   void ZoomWindow();

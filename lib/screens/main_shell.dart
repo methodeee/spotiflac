@@ -5,6 +5,7 @@ import 'dart:ui' show ImageFilter;
 import 'package:device_info_plus/device_info_plus.dart';
 import 'package:flutter/material.dart';
 import 'package:spotiflac/widgets/app_alert_dialog.dart';
+import 'package:spotiflac/widgets/desktop/gamepad_navigation.dart';
 import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -463,7 +464,11 @@ class _MainShellState extends ConsumerState<MainShell>
         showRepoTab: showStore,
         showSearchTab: context.isSpotiFLAC,
       );
-      FocusManager.instance.primaryFocus?.unfocus();
+      final focused = FocusManager.instance.primaryFocus;
+      final focusRegion = focused?.context
+          ?.getInheritedWidgetOfExactType<GamepadZone>()
+          ?.zone;
+      if (focusRegion != GamepadRegion.sidebar) focused?.unfocus();
       // Jump directly when skipping intermediate tabs to avoid
       // sliding through them. For those jumps, keep a short fade-in
       // so the transition still feels intentional.
@@ -1055,7 +1060,10 @@ class _MainShellState extends ConsumerState<MainShell>
             onOpenLibraryLink: spotiflac ? _openDesktopLibraryLink : null,
             onOpenProfile: spotiflac ? _openDesktopProfile : null,
             // The selection bar floats over the pages, not the sidebar.
-            body: SelectionOverlayHost(child: pageView),
+            body: GamepadZone(
+              zone: GamepadRegion.home,
+              child: SelectionOverlayHost(child: pageView),
+            ),
           ),
         ),
       );

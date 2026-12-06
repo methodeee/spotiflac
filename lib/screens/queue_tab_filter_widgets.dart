@@ -1273,78 +1273,81 @@ extension _QueueTabFilterWidgets on _QueueTabState {
     required AlbumCompleteness? completeness,
     required String? completenessLabel,
   }) {
-    return GestureDetector(
-      onTap: onTap,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Expanded(
-            child: Stack(
-              children: [
-                ClipRRect(
-                  borderRadius: BorderRadius.circular(12),
-                  child: coverWidget ?? _albumPlaceholder(colorScheme),
-                ),
-                PositionedDirectional(
-                  end: 8,
-                  bottom: 8,
-                  child: Tooltip(
-                    message:
-                        completenessLabel ??
-                        context.l10n.tracksCount(trackCount),
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 8,
-                        vertical: 4,
-                      ),
-                      decoration: BoxDecoration(
-                        color: badgeColor,
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          AppIcon(badgeIcon, size: 12, color: badgeTextColor),
-                          const SizedBox(width: 4),
-                          Text(
-                            completeness?.badge ?? '$trackCount',
-                            style: TextStyle(
-                              color: badgeTextColor,
-                              fontSize: 12,
-                              fontWeight: FontWeight.bold,
+    return GamepadTarget(
+      onActivate: onTap,
+      child: GestureDetector(
+        onTap: onTap,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Expanded(
+              child: Stack(
+                children: [
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(12),
+                    child: coverWidget ?? _albumPlaceholder(colorScheme),
+                  ),
+                  PositionedDirectional(
+                    end: 8,
+                    bottom: 8,
+                    child: Tooltip(
+                      message:
+                          completenessLabel ??
+                          context.l10n.tracksCount(trackCount),
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 8,
+                          vertical: 4,
+                        ),
+                        decoration: BoxDecoration(
+                          color: badgeColor,
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            AppIcon(badgeIcon, size: 12, color: badgeTextColor),
+                            const SizedBox(width: 4),
+                            Text(
+                              completeness?.badge ?? '$trackCount',
+                              style: TextStyle(
+                                color: badgeTextColor,
+                                fontSize: 12,
+                                fontWeight: FontWeight.bold,
+                              ),
                             ),
-                          ),
-                        ],
+                          ],
+                        ),
                       ),
                     ),
                   ),
-                ),
-                DesktopHoverPlayButton(
-                  tooltip: context.l10n.tooltipPlay,
-                  onPlay: onPlay,
-                ),
-              ],
+                  DesktopHoverPlayButton(
+                    tooltip: context.l10n.tooltipPlay,
+                    onPlay: onPlay,
+                  ),
+                ],
+              ),
             ),
-          ),
-          const SizedBox(height: 8),
-          Text(
-            albumName,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: Theme.of(
-              context,
-            ).textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w600),
-          ),
-          ClickableArtistName(
-            artistName: artistName,
-            coverUrl: coverUrl,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: Theme.of(context).textTheme.bodySmall?.copyWith(
-              color: colorScheme.onSurfaceVariant,
+            const SizedBox(height: 8),
+            Text(
+              albumName,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: Theme.of(
+                context,
+              ).textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w600),
             ),
-          ),
-        ],
+            ClickableArtistName(
+              artistName: artistName,
+              coverUrl: coverUrl,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                color: colorScheme.onSurfaceVariant,
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

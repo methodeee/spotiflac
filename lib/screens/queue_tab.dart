@@ -27,6 +27,7 @@ import 'package:spotiflac/widgets/app_progress_indicator.dart';
 import 'package:spotiflac/widgets/app_sliver_header.dart';
 import 'package:spotiflac/widgets/expressive_button.dart';
 import 'package:spotiflac/widgets/app_search_field.dart';
+import 'package:spotiflac/widgets/desktop/gamepad_navigation.dart';
 import 'package:spotiflac/widgets/app_snack_bar.dart';
 import 'package:spotiflac/widgets/library_search_results.dart';
 import 'package:spotiflac/widgets/library_track_selection_bar.dart';
@@ -843,8 +844,9 @@ class _QueueTabState extends ConsumerState<QueueTab> {
                         16 + listInset,
                         0,
                       ),
-                      child: GestureDetector(
-                        onTap: () {},
+                      child: GamepadTarget(
+                        entryPoint: true,
+                        onActivate: _searchFocusNode.requestFocus,
                         child: AppSearchField(
                           controller: _searchController,
                           focusNode: _searchFocusNode,
@@ -1051,7 +1053,7 @@ class _QueueTabState extends ConsumerState<QueueTab> {
             .firstOrNull;
         if (anchor != null) _playLibraryItem(anchor, selectionItems);
       },
-      child: page,
+      child: GamepadZone(zone: GamepadRegion.home, child: page),
     );
   }
 

@@ -797,57 +797,60 @@ extension _HomeTabSearchResultsUI on _HomeTabState {
         _searchFocusNode.hasFocus;
 
     final searchingLibrary = _searchingLibrary;
-    return AppSearchField(
-      controller: _urlController,
-      samplesBackdrop: false,
-      focusNode: _searchFocusNode,
-      hintText: searchingLibrary
-          ? context.l10n.librarySearchHint
-          : _getSearchHint(),
-      clearTooltip: context.l10n.dialogClear,
-      onClear: _clearAndRefresh,
-      // Filtering the library needs neither the provider picker nor the
-      // import actions.
-      prefixIcon: searchingLibrary
-          ? null
-          : _SearchProviderDropdown(
-              onProviderChanged: () {
-                _lastSearchQuery = null;
-                ref.read(trackProvider.notifier).setSearchFilter(null);
-                setState(() {});
-                final text = _urlController.text.trim();
-                if (text.isNotEmpty &&
-                    text.length >= _HomeTabState._minLiveSearchChars) {
-                  _performSearch(text);
-                }
-              },
-            ),
-      suffixIcon: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          if (hasText)
-            AppIconButton(
-              icon: const Icon(Icons.clear),
-              onPressed: _clearAndRefresh,
-              tooltip: context.l10n.dialogClear,
-            )
-          else if (showInputActions && !searchingLibrary) ...[
-            AppIconButton(
-              icon: const Icon(Icons.file_upload_outlined),
-              onPressed: _isCsvImporting
-                  ? null
-                  : () => _importCsv(context, ref),
-              tooltip: context.l10n.homeImportCsvTooltip,
-            ),
-            AppIconButton(
-              icon: const Icon(Icons.paste),
-              onPressed: _pasteFromClipboard,
-              tooltip: context.l10n.actionPaste,
-            ),
+    return GamepadTarget(
+      onActivate: _searchFocusNode.requestFocus,
+      child: AppSearchField(
+        controller: _urlController,
+        samplesBackdrop: false,
+        focusNode: _searchFocusNode,
+        hintText: searchingLibrary
+            ? context.l10n.librarySearchHint
+            : _getSearchHint(),
+        clearTooltip: context.l10n.dialogClear,
+        onClear: _clearAndRefresh,
+        // Filtering the library needs neither the provider picker nor the
+        // import actions.
+        prefixIcon: searchingLibrary
+            ? null
+            : _SearchProviderDropdown(
+                onProviderChanged: () {
+                  _lastSearchQuery = null;
+                  ref.read(trackProvider.notifier).setSearchFilter(null);
+                  setState(() {});
+                  final text = _urlController.text.trim();
+                  if (text.isNotEmpty &&
+                      text.length >= _HomeTabState._minLiveSearchChars) {
+                    _performSearch(text);
+                  }
+                },
+              ),
+        suffixIcon: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (hasText)
+              AppIconButton(
+                icon: const Icon(Icons.clear),
+                onPressed: _clearAndRefresh,
+                tooltip: context.l10n.dialogClear,
+              )
+            else if (showInputActions && !searchingLibrary) ...[
+              AppIconButton(
+                icon: const Icon(Icons.file_upload_outlined),
+                onPressed: _isCsvImporting
+                    ? null
+                    : () => _importCsv(context, ref),
+                tooltip: context.l10n.homeImportCsvTooltip,
+              ),
+              AppIconButton(
+                icon: const Icon(Icons.paste),
+                onPressed: _pasteFromClipboard,
+                tooltip: context.l10n.actionPaste,
+              ),
+            ],
           ],
-        ],
+        ),
+        onSubmitted: (_) => _onSearchSubmitted(),
       ),
-      onSubmitted: (_) => _onSearchSubmitted(),
     );
   }
 

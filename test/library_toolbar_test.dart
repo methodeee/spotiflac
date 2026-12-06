@@ -1,4 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/foundation.dart';
+import 'package:spotiflac/widgets/desktop/gamepad_navigation.dart';
+import 'package:spotiflac/services/shell_navigation_service.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -15,6 +18,7 @@ import 'package:spotiflac/providers/local_library_provider.dart';
 import 'package:spotiflac/providers/settings_provider.dart';
 import 'package:spotiflac/screens/library_tracks_folder_screen.dart';
 import 'package:spotiflac/screens/queue_tab.dart';
+import 'package:spotiflac/screens/main_shell.dart';
 import 'package:spotiflac/services/history_database.dart';
 import 'package:spotiflac/services/library_database.dart';
 import 'package:spotiflac/theme/app_theme.dart';
@@ -135,6 +139,7 @@ void main() {
     List<DateTime>? dates,
     List<UserPlaylistCollection> playlists = const [],
     bool withQueueItem = true,
+    FocusNode? controllerSidebar,
   }) async {
     debugDesktopPlatformOverride = desktop;
     tester.view.physicalSize = const Size(1280, 900);
@@ -184,7 +189,33 @@ void main() {
           ),
           // SpotiFLAC opens Songs as a section page from its Library root.
           home: Scaffold(
-            body: QueueTab(librarySection: spotiflac ? 'all' : null),
+            body: controllerSidebar == null
+                ? QueueTab(librarySection: spotiflac ? 'all' : null)
+                : GamepadNavigation(
+                    onCommand: (_) {},
+                    child: Row(
+                      children: [
+                        GamepadZone(
+                          zone: GamepadRegion.sidebar,
+                          child: ElevatedButton(
+                            focusNode: controllerSidebar,
+                            onPressed: () {},
+                            child: const Text('Sidebar'),
+                          ),
+                        ),
+                        Expanded(
+                          child: Navigator(
+                            key: ShellNavigationService.libraryTabNavigatorKey,
+                            onGenerateRoute: (_) => MaterialPageRoute<void>(
+                              builder: (_) => QueueTab(
+                                librarySection: spotiflac ? 'all' : null,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
           ),
         ),
       ),
@@ -318,6 +349,151 @@ void main() {
       );
     });
   }
+
+  testWidgets('diagnostic: actual MainShell switches to library', (
+    tester,
+  ) async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.windows;
+    debugDesktopPlatformOverride = true;
+    tester.view.physicalSize = const Size(1280, 900);
+    tester.view.devicePixelRatio = 1;
+    var buttons = 0;
+    var polls = 0;
+    const channel = MethodChannel('com.spotiflac.app/window');
+    final messenger =
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+    messenger.setMockMethodCallHandler(channel, (call) async {
+      polls++;
+      return <String, int>{'buttons': buttons, 'x': 0, 'y': 0};
+    });
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          settingsProvider.overrideWith(_Settings.new),
+          downloadHistoryProvider.overrideWith(
+            () => _History([DateTime(2026)]),
+          ),
+          localLibraryProvider.overrideWith(_Local.new),
+          libraryCollectionsProvider.overrideWith(() => _Collections([])),
+          downloadQueueProvider.overrideWith(_Queue.new),
+          downloadQueueLookupProvider.overrideWithValue(
+            DownloadQueueLookup.fromItems([]),
+          ),
+        ],
+        child: MaterialApp(
+          theme: AppTheme.light(),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          builder: (_, child) =>
+              GamepadNavigation(onCommand: (_) {}, child: child!),
+          home: const MainShell(),
+        ),
+      ),
+    );
+    for (var i = 0; i < 30; i++) {
+      await tester.pump(const Duration(milliseconds: 50));
+    }
+    Future<void> press(int value) async {
+      buttons = 0;
+      await tester.pump(const Duration(milliseconds: 70));
+      buttons = value;
+      await tester.pump(const Duration(milliseconds: 70));
+      await tester.pump();
+    }
+
+    await press(2);
+    await press(2);
+    await press(0x1000);
+    for (var i = 0; i < 30; i++) {
+      await tester.pump(const Duration(milliseconds: 50));
+    }
+    await press(8);
+    expect(polls, greaterThan(0));
+    expect(
+      ShellNavigationService.activeTabNavigator(),
+      ShellNavigationService.libraryTabNavigatorKey.currentState,
+    );
+    expect(
+      FocusManager.instance.primaryFocus?.context
+          ?.findAncestorWidgetOfExactType<QueueTab>(),
+      isNotNull,
+    );
+    for (final tab in [
+      ShellTab.repository,
+      ShellTab.settings,
+      ShellTab.home,
+      ShellTab.library,
+    ]) {
+      await press(4);
+      ShellNavigationService.requestTab(tab);
+      for (var i = 0; i < 30; i++) {
+        await tester.pump(const Duration(milliseconds: 50));
+      }
+      await press(8);
+      final zone = FocusManager.instance.primaryFocus?.context
+          ?.getInheritedWidgetOfExactType<GamepadZone>()
+          ?.zone;
+      expect(zone, GamepadRegion.home, reason: 'Right must enter $tab');
+    }
+    await tester.pumpWidget(const SizedBox.shrink());
+    messenger.setMockMethodCallHandler(channel, null);
+    debugDefaultTargetPlatformOverride = null;
+    tester.view.reset();
+  });
+
+  testWidgets('controller enters the real library from its sidebar', (
+    tester,
+  ) async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.windows;
+    ShellNavigationService.syncState(currentTabIndex: 1, showRepoTab: false);
+    var buttons = 0;
+    const channel = MethodChannel('com.spotiflac.app/window');
+    final messenger =
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+    messenger.setMockMethodCallHandler(
+      channel,
+      (_) async => <String, int>{'buttons': buttons, 'x': 0, 'y': 0},
+    );
+    addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
+    final sidebar = FocusNode();
+    await pumpLibrary(tester, desktop: true, controllerSidebar: sidebar);
+    final l10n = l10nOf(tester);
+    await tester.tap(
+      find.descendant(
+        of: find.byType(TabBar),
+        matching: find.text(l10n.historyFilterAlbums),
+      ),
+    );
+    for (var i = 0; i < 20; i++) {
+      await tester.pump(const Duration(milliseconds: 50));
+    }
+    sidebar.requestFocus();
+    await tester.pump();
+    buttons = 8;
+    await tester.pump(const Duration(milliseconds: 70));
+    await tester.pump();
+    final focus = FocusManager.instance.primaryFocus;
+    expect(
+      sidebar.hasPrimaryFocus,
+      isFalse,
+      reason: 'Right must leave the sidebar',
+    );
+    expect(
+      focus?.context?.findAncestorWidgetOfExactType<QueueTab>(),
+      isNotNull,
+    );
+    expect(
+      focus?.context
+          ?.findAncestorWidgetOfExactType<GamepadTarget>()
+          ?.entryPoint,
+      isTrue,
+      reason: 'Right must select the library search entry',
+    );
+    await tester.pumpWidget(const SizedBox.shrink());
+    sidebar.dispose();
+    debugDefaultTargetPlatformOverride = null;
+    ShellNavigationService.syncState(currentTabIndex: 0, showRepoTab: false);
+  });
 
   testWidgets('the desktop sort menu opens below the sort button', (
     tester,

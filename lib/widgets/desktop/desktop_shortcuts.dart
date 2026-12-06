@@ -17,6 +17,7 @@ import 'package:spotiflac/theme/spotiflac_theme.dart';
 import 'package:spotiflac/widgets/app_refresh_indicator.dart';
 import 'package:spotiflac/widgets/desktop/desktop_commands.dart';
 import 'package:spotiflac/widgets/desktop/desktop_inspector.dart';
+import 'package:spotiflac/widgets/desktop/gamepad_navigation.dart';
 import 'package:spotiflac/widgets/desktop/desktop_player_bar.dart';
 import 'package:spotiflac/widgets/desktop/desktop_window.dart';
 import 'package:spotiflac/widgets/desktop/desktop_window_controls.dart';
@@ -190,7 +191,11 @@ class _DesktopShortcutsState extends ConsumerState<DesktopShortcuts> {
     }
     if (dismissDesktopPlayerLayer(_windowWidth)) return;
     final tab = ShellNavigationService.activeBackNavigator();
-    if (tab != null && tab.canPop()) unawaited(tab.maybePop());
+    if (tab != null && tab.canPop()) {
+      unawaited(tab.maybePop());
+      return;
+    }
+    ShellNavigationService.dismissHomeSearch();
   }
 
   void _nudgeVolume(double delta) {
@@ -224,7 +229,7 @@ class _DesktopShortcutsState extends ConsumerState<DesktopShortcuts> {
             builder: (context, mini, _) => DesktopWindowFrame(
               showControls: !mini,
               navigatorKey: widget.navigatorKey,
-              child: widget.child,
+              child: GamepadNavigation(onCommand: _run, child: widget.child),
             ),
           ),
         ),

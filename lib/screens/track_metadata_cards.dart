@@ -660,51 +660,55 @@ extension _TrackMetadataCards on _TrackMetadataScreenState {
             ),
           );
         }
-        return InkWell(
-          onTap: isCopyable
-              ? () => _copyToClipboard(context, metadata.rawValue)
-              : null,
-          onLongPress: () => _showMetadataCopySheet(
-            context,
-            metadata: metadata,
-            allMetadata: items,
-          ),
-          borderRadius: BorderRadius.circular(8),
-          // Copyable rows keep the 48dp minimum touch target.
-          child: Container(
-            constraints: BoxConstraints(
-              minHeight: context.tokens.minTouchTarget,
+        return GamepadExclude(
+          child: InkWell(
+            onTap: isCopyable
+                ? () => _copyToClipboard(context, metadata.rawValue)
+                : null,
+            onLongPress: () => _showMetadataCopySheet(
+              context,
+              metadata: metadata,
+              allMetadata: items,
             ),
-            alignment: AlignmentDirectional.centerStart,
-            padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 4),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.baseline,
-              textBaseline: TextBaseline.alphabetic,
-              children: [
-                SizedBox(
-                  width: 100,
-                  child: Text(
-                    metadata.label,
-                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                      color: colorScheme.onSurfaceVariant,
+            borderRadius: BorderRadius.circular(8),
+            // Copyable rows keep the 48dp minimum touch target.
+            child: Container(
+              constraints: BoxConstraints(
+                minHeight: context.tokens.minTouchTarget,
+              ),
+              alignment: AlignmentDirectional.centerStart,
+              padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 4),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.baseline,
+                textBaseline: TextBaseline.alphabetic,
+                children: [
+                  SizedBox(
+                    width: 100,
+                    child: Text(
+                      metadata.label,
+                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                        color: colorScheme.onSurfaceVariant,
+                      ),
                     ),
                   ),
-                ),
-                Expanded(
-                  child: Text(
-                    metadata.value,
-                    style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                      color: colorScheme.onSurface,
+                  Expanded(
+                    child: Text(
+                      metadata.value,
+                      style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                        color: colorScheme.onSurface,
+                      ),
                     ),
                   ),
-                ),
-                if (isCopyable)
-                  Icon(
-                    Icons.copy,
-                    size: 14,
-                    color: colorScheme.onSurfaceVariant.withValues(alpha: 0.5),
-                  ),
-              ],
+                  if (isCopyable)
+                    Icon(
+                      Icons.copy,
+                      size: 14,
+                      color: colorScheme.onSurfaceVariant.withValues(
+                        alpha: 0.5,
+                      ),
+                    ),
+                ],
+              ),
             ),
           ),
         );

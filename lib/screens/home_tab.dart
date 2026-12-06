@@ -85,6 +85,7 @@ import 'package:spotiflac/widgets/error_card.dart';
 import 'package:spotiflac/widgets/in_library_badge.dart';
 import 'package:spotiflac/widgets/preview_button.dart';
 import 'package:spotiflac/widgets/app_search_field.dart';
+import 'package:spotiflac/widgets/desktop/gamepad_navigation.dart';
 import 'package:spotiflac/widgets/track_detail_actions.dart';
 import 'package:spotiflac/widgets/view_queue_snackbar_action.dart';
 import 'package:spotiflac/widgets/profile_avatar.dart';
@@ -200,6 +201,12 @@ class _HomeTabState extends ConsumerState<HomeTab>
   @override
   void initState() {
     super.initState();
+    if (widget.mode == HomeTabMode.combined) {
+      ShellNavigationService.registerHomeSearchBack(
+        this,
+        _dismissControllerSearch,
+      );
+    }
     _urlController.addListener(_onSearchChanged);
     _searchFocusNode.addListener(_onSearchFocusChanged);
     ShellNavigationService.searchRequests.addListener(_focusSearchFromShell);
@@ -276,6 +283,7 @@ class _HomeTabState extends ConsumerState<HomeTab>
 
   @override
   void dispose() {
+    ShellNavigationService.unregisterHomeSearchBack(this);
     ShellNavigationService.searchRequests.removeListener(_focusSearchFromShell);
     _homeScrollController.dispose();
     _liveSearchDebounce?.cancel();
@@ -594,6 +602,19 @@ class _HomeTabState extends ConsumerState<HomeTab>
         _fetchMetadata();
       }
     }
+  }
+
+  bool _dismissControllerSearch() {
+    final track = ref.read(trackProvider);
+    if (!_searchFocusNode.hasFocus &&
+        !track.isShowingRecentAccess &&
+        _urlController.text.isEmpty &&
+        !track.hasContent &&
+        !track.isLoading) {
+      return false;
+    }
+    _resetSearchSurface();
+    return true;
   }
 
   Future<void> _clearAndRefresh() async {
@@ -951,66 +972,73 @@ class _HomeTabState extends ConsumerState<HomeTab>
       },
       behavior: HitTestBehavior.translucent,
       child: Scaffold(
-        body: AppRefreshIndicator(
-          onRefresh: () => ref.read(exploreProvider.notifier).refresh(),
-          notificationPredicate: (notification) => showExplore,
-          child: CustomScrollView(
-            controller: _homeScrollController,
-            keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-            slivers: [
-              if (searchToolbar)
-                _buildDesktopSearchToolbarSliver()
-              else
-                _buildHeaderSliver(greeting: greeting),
-              if (_showsHome) const SliverToBoxAdapter(child: AppCrashBanner()),
-              _buildHomeIntroSliver(
-                sectionMotion: sectionMotion,
-                hasResults: hasResults,
-                showExplore: showFeedSurface,
-                colorScheme: colorScheme,
-                screenHeight: screenHeight,
-                showEmptyHomeState: showEmptyHomeState,
-              ),
-              if (showSearchBar && !searchToolbar)
-                _buildSearchBarSliver(
+        body: GamepadZone(
+          zone: GamepadRegion.home,
+          child: AppRefreshIndicator(
+            onRefresh: () => ref.read(exploreProvider.notifier).refresh(),
+            notificationPredicate: (notification) => showExplore,
+            child: CustomScrollView(
+              controller: _homeScrollController,
+              keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+              slivers: [
+                if (searchToolbar)
+                  _buildDesktopSearchToolbarSliver()
+                else
+                  _buildHeaderSliver(greeting: greeting),
+                if (_showsHome)
+                  const SliverToBoxAdapter(child: AppCrashBanner()),
+                _buildHomeIntroSliver(
+                  sectionMotion: sectionMotion,
                   hasResults: hasResults,
                   showExplore: showFeedSurface,
-                  greetsInHeader: greetsInHeader,
-                ),
-              if (hasActiveSearchSurface &&
-                  !showRecentAccess &&
-                  !showEmptySearchResult &&
-                  !showLibraryResults)
-                _buildSearchFilterSliver(
                   colorScheme: colorScheme,
-                  defaultSearchTab: defaultSearchTab,
+                  screenHeight: screenHeight,
+                  showEmptyHomeState: showEmptyHomeState,
                 ),
-              if (showRecentAccess && !showLibraryResults && !showLibraryPrompt)
-                _buildRecentAccessSliver(colorScheme: colorScheme),
-              if (showLibraryResults) _buildLibrarySearchSliver(),
-              if (showLibraryPrompt) _buildLibraryPromptSliver(),
-              if (searchToolbar &&
-                  !hasSearchInput &&
-                  !_searchingLibrary &&
-                  !homeFeedDisabled)
-                _buildBrowseSliver(),
-              _buildHomeSectionsSliver(
-                sectionMotion: sectionMotion,
-                hasResults: hasResults,
-                showRecentAccess: showRecentAccess,
-                showExplore: showFeedSurface,
-                showEmptyHomeState: showEmptyHomeState,
-              ),
-              if (showExplore) _buildExploreSliver(colorScheme: colorScheme),
-              if (showExploreLoading) _buildExploreLoadingSliver(),
-              if (_showsSearch && !showLibraryResults)
-                _buildSearchResultsSliver(
-                  colorScheme: colorScheme,
-                  hasActiveSearchSurface: hasActiveSearchSurface,
-                  showEmptySearchResult: showEmptySearchResult,
+                if (showSearchBar && !searchToolbar)
+                  _buildSearchBarSliver(
+                    hasResults: hasResults,
+                    showExplore: showFeedSurface,
+                    greetsInHeader: greetsInHeader,
+                    showRecentAccess: showRecentAccess,
+                  ),
+                if (hasActiveSearchSurface &&
+                    !showRecentAccess &&
+                    !showEmptySearchResult &&
+                    !showLibraryResults)
+                  _buildSearchFilterSliver(
+                    colorScheme: colorScheme,
+                    defaultSearchTab: defaultSearchTab,
+                  ),
+                if (showRecentAccess &&
+                    !showLibraryResults &&
+                    !showLibraryPrompt)
+                  _buildRecentAccessSliver(colorScheme: colorScheme),
+                if (showLibraryResults) _buildLibrarySearchSliver(),
+                if (showLibraryPrompt) _buildLibraryPromptSliver(),
+                if (searchToolbar &&
+                    !hasSearchInput &&
+                    !_searchingLibrary &&
+                    !homeFeedDisabled)
+                  _buildBrowseSliver(),
+                _buildHomeSectionsSliver(
+                  sectionMotion: sectionMotion,
+                  hasResults: hasResults,
+                  showRecentAccess: showRecentAccess,
+                  showExplore: showFeedSurface,
+                  showEmptyHomeState: showEmptyHomeState,
                 ),
-              const NavBarSliverSpacer(),
-            ],
+                if (showExplore) _buildExploreSliver(colorScheme: colorScheme),
+                if (showExploreLoading) _buildExploreLoadingSliver(),
+                if (_showsSearch && !showLibraryResults)
+                  _buildSearchResultsSliver(
+                    colorScheme: colorScheme,
+                    hasActiveSearchSurface: hasActiveSearchSurface,
+                    showEmptySearchResult: showEmptySearchResult,
+                  ),
+                const NavBarSliverSpacer(),
+              ],
+            ),
           ),
         ),
       ),
@@ -1195,7 +1223,12 @@ class _HomeTabState extends ConsumerState<HomeTab>
     required bool hasResults,
     required bool showExplore,
     required bool greetsInHeader,
+    required bool showRecentAccess,
   }) {
+    final showClear =
+        _placeRecentClearBesideSearch &&
+        showRecentAccess &&
+        ref.watch(recentAccessViewProvider).uniqueItems.isNotEmpty;
     return SliverToBoxAdapter(
       child: Padding(
         // Centered with the search results on tablets.
@@ -1206,10 +1239,18 @@ class _HomeTabState extends ConsumerState<HomeTab>
               : greetsInHeader
               ? 20
               : 32,
-          16 + wideListInset(context),
+          showClear ? 16 : 16 + wideListInset(context),
           (hasResults || showExplore) ? 8 : 16,
         ),
-        child: _buildSearchBar(),
+        child: showClear
+            ? Row(
+                children: [
+                  Expanded(child: _buildSearchBar()),
+                  const SizedBox(width: 12),
+                  _buildClearRecentButton(Theme.of(context).colorScheme),
+                ],
+              )
+            : _buildSearchBar(),
       ),
     );
   }

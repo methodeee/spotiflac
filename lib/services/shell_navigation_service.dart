@@ -169,6 +169,26 @@ class ShellNavigationService {
     _settingsDetailNavigator = null;
   }
 
+  static Object? _homeSearchBackOwner;
+  static bool Function()? _homeSearchBack;
+
+  static void registerHomeSearchBack(Object owner, bool Function() callback) {
+    _homeSearchBackOwner = owner;
+    _homeSearchBack = callback;
+  }
+
+  static void unregisterHomeSearchBack(Object owner) {
+    if (identical(owner, _homeSearchBackOwner)) {
+      _homeSearchBackOwner = null;
+      _homeSearchBack = null;
+    }
+  }
+
+  static bool dismissHomeSearch() {
+    if (_activeTabNavigatorKey() != homeTabNavigatorKey) return false;
+    return _homeSearchBack?.call() ?? false;
+  }
+
   static NavigatorState? activeTabNavigator() =>
       _activeTabNavigatorKey()?.currentState;
 

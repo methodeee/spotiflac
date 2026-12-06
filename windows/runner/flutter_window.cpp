@@ -2,6 +2,7 @@
 
 #include <flutter/standard_method_codec.h>
 #include <windowsx.h>
+#include <Xinput.h>
 
 #include <algorithm>
 #include <cmath>
@@ -196,6 +197,29 @@ void FlutterWindow::HandleWindowCall(
     const flutter::MethodCall<flutter::EncodableValue>& call,
     std::unique_ptr<flutter::MethodResult<flutter::EncodableValue>> result) {
   const std::string& method = call.method_name();
+  if (method == "gamepadState") {
+    // Do not consume controller input while another application is active.
+    HWND foreground = GetForegroundWindow();
+    if (foreground != GetHandle() && !IsChild(GetHandle(), foreground)) {
+      result->Success();
+      return;
+    }
+    for (DWORD i = 0; i < XUSER_MAX_COUNT; ++i) {
+      XINPUT_STATE state = {};
+      if (XInputGetState(i, &state) == ERROR_SUCCESS) {
+        flutter::EncodableMap values;
+        values[flutter::EncodableValue("buttons")] = flutter::EncodableValue(static_cast<int32_t>(state.Gamepad.wButtons));
+        values[flutter::EncodableValue("x")] = flutter::EncodableValue(static_cast<int32_t>(state.Gamepad.sThumbLX));
+        values[flutter::EncodableValue("y")] = flutter::EncodableValue(static_cast<int32_t>(state.Gamepad.sThumbLY));
+        values[flutter::EncodableValue("lt")] = flutter::EncodableValue(static_cast<int32_t>(state.Gamepad.bLeftTrigger));
+        values[flutter::EncodableValue("rt")] = flutter::EncodableValue(static_cast<int32_t>(state.Gamepad.bRightTrigger));
+        result->Success(flutter::EncodableValue(values));
+        return;
+      }
+    }
+    result->Success();
+    return;
+  }
   if (method == "openMiniPlayer") {
     const double width = NumberArgument(call.arguments(), "width", 360);
     const double height = NumberArgument(call.arguments(), "height", 140);

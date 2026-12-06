@@ -774,145 +774,151 @@ extension _ArtistScreenSections on _ArtistScreenState {
 
         final isQueued = queueItem != null;
 
-        final row = DesktopContextMenuRegion(
-          onContextMenu: (position) =>
-              TrackCollectionQuickActions.showTrackOptionsSheet(
-                context,
-                ref,
-                track,
-                position: position,
-                hasLocalPlaybackCandidate: isInHistory || isInLocalLibrary,
-              ),
-          child: InkWell(
-            onTap: () => _handlePopularTrackTap(
-              track,
-              isQueued: isQueued,
-              isInHistory: isInHistory,
-              isInLocalLibrary: isInLocalLibrary,
-            ),
-            onLongPress: () =>
+        final row = GamepadRecentRow(
+          child: DesktopContextMenuRegion(
+            onContextMenu: (position) =>
                 TrackCollectionQuickActions.showTrackOptionsSheet(
                   context,
                   ref,
                   track,
+                  position: position,
                   hasLocalPlaybackCandidate: isInHistory || isInLocalLibrary,
                 ),
-            child: Padding(
-              padding: EdgeInsetsDirectional.fromSTEB(
-                context.isSpotiFLAC ? 20 : 16,
-                8,
-                10,
-                8,
+            child: InkWell(
+              onTap: () => _handlePopularTrackTap(
+                track,
+                isQueued: isQueued,
+                isInHistory: isInHistory,
+                isInLocalLibrary: isInLocalLibrary,
               ),
-              child: Row(
-                children: [
-                  if (!context.isSpotiFLAC) ...[
-                    SizedBox(
-                      width: 24,
-                      child: Text(
-                        '$rank',
-                        style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                          color: colorScheme.onSurfaceVariant,
+              onLongPress: () =>
+                  TrackCollectionQuickActions.showTrackOptionsSheet(
+                    context,
+                    ref,
+                    track,
+                    hasLocalPlaybackCandidate: isInHistory || isInLocalLibrary,
+                  ),
+              child: Padding(
+                padding: EdgeInsetsDirectional.fromSTEB(
+                  context.isSpotiFLAC ? 20 : 16,
+                  8,
+                  10,
+                  8,
+                ),
+                child: Row(
+                  children: [
+                    if (!context.isSpotiFLAC) ...[
+                      SizedBox(
+                        width: 24,
+                        child: Text(
+                          '$rank',
+                          style: Theme.of(context).textTheme.bodyMedium
+                              ?.copyWith(color: colorScheme.onSurfaceVariant),
+                          textAlign: TextAlign.center,
                         ),
-                        textAlign: TextAlign.center,
                       ),
-                    ),
-                    const SizedBox(width: 12),
-                  ],
-                  track.coverUrl != null
-                      ? DownloadableCover(
-                          coverUrl: track.coverUrl,
-                          baseName: '${track.artistName} - ${track.name}',
-                          child: CachedCoverImage(
-                            imageUrl: track.coverUrl!,
-                            width: 48,
-                            height: 48,
-                            borderRadius: BorderRadius.circular(4),
-                            placeholder: (context, url) => ShimmerLoading(
-                              child: Container(
+                      const SizedBox(width: 12),
+                    ],
+                    track.coverUrl != null
+                        ? DownloadableCover(
+                            coverUrl: track.coverUrl,
+                            baseName: '${track.artistName} - ${track.name}',
+                            child: CachedCoverImage(
+                              imageUrl: track.coverUrl!,
+                              width: 48,
+                              height: 48,
+                              borderRadius: BorderRadius.circular(4),
+                              placeholder: (context, url) => ShimmerLoading(
+                                child: Container(
+                                  width: 48,
+                                  height: 48,
+                                  color: colorScheme.surfaceContainerHighest,
+                                ),
+                              ),
+                              errorWidget: (context, url, error) => Container(
                                 width: 48,
                                 height: 48,
                                 color: colorScheme.surfaceContainerHighest,
-                              ),
-                            ),
-                            errorWidget: (context, url, error) => Container(
-                              width: 48,
-                              height: 48,
-                              color: colorScheme.surfaceContainerHighest,
-                              child: Icon(
-                                Icons.music_note,
-                                color: colorScheme.onSurfaceVariant,
-                                size: 24,
-                              ),
-                            ),
-                          ),
-                        )
-                      : Container(
-                          width: 48,
-                          height: 48,
-                          color: colorScheme.surfaceContainerHighest,
-                          child: Icon(
-                            Icons.music_note,
-                            color: colorScheme.onSurfaceVariant,
-                            size: 24,
-                          ),
-                        ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          track.name,
-                          style: Theme.of(context).textTheme.bodyMedium
-                              ?.copyWith(
-                                fontSize: context.isSpotiFLAC ? 17 : null,
-                                fontWeight: context.isSpotiFLAC
-                                    ? FontWeight.w400
-                                    : FontWeight.w500,
-                              ),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                        if (track.albumName.isNotEmpty ||
-                            isInLocalLibrary ||
-                            isInHistory)
-                          Row(
-                            children: [
-                              if (track.albumName.isNotEmpty)
-                                Expanded(
-                                  child: ClickableAlbumName(
-                                    albumName: track.albumName,
-                                    albumId: track.albumId,
-                                    artistName: track.artistName,
-                                    coverUrl: track.coverUrl,
-                                    extensionId: widget.extensionId,
-                                    style: Theme.of(context).textTheme.bodySmall
-                                        ?.copyWith(
-                                          color: colorScheme.onSurfaceVariant,
-                                          fontSize: context.isSpotiFLAC
-                                              ? 15
-                                              : null,
-                                        ),
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                  ),
+                                child: Icon(
+                                  Icons.music_note,
+                                  color: colorScheme.onSurfaceVariant,
+                                  size: 24,
                                 ),
-                              if (isInLocalLibrary || isInHistory) ...[
-                                if (track.albumName.isNotEmpty)
-                                  const SizedBox(width: 6),
-                                const InLibraryBadge(),
-                              ],
-                            ],
+                              ),
+                            ),
+                          )
+                        : Container(
+                            width: 48,
+                            height: 48,
+                            color: colorScheme.surfaceContainerHighest,
+                            child: Icon(
+                              Icons.music_note,
+                              color: colorScheme.onSurfaceVariant,
+                              size: 24,
+                            ),
                           ),
-                      ],
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            track.name,
+                            style: Theme.of(context).textTheme.bodyMedium
+                                ?.copyWith(
+                                  fontSize: context.isSpotiFLAC ? 17 : null,
+                                  fontWeight: context.isSpotiFLAC
+                                      ? FontWeight.w400
+                                      : FontWeight.w500,
+                                ),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                          if (track.albumName.isNotEmpty ||
+                              isInLocalLibrary ||
+                              isInHistory)
+                            Row(
+                              children: [
+                                if (track.albumName.isNotEmpty)
+                                  Expanded(
+                                    child: ClickableAlbumName(
+                                      albumName: track.albumName,
+                                      albumId: track.albumId,
+                                      artistName: track.artistName,
+                                      coverUrl: track.coverUrl,
+                                      extensionId: widget.extensionId,
+                                      style: Theme.of(context)
+                                          .textTheme
+                                          .bodySmall
+                                          ?.copyWith(
+                                            color: colorScheme.onSurfaceVariant,
+                                            fontSize: context.isSpotiFLAC
+                                                ? 15
+                                                : null,
+                                          ),
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                    ),
+                                  ),
+                                if (isInLocalLibrary || isInHistory) ...[
+                                  if (track.albumName.isNotEmpty)
+                                    const SizedBox(width: 6),
+                                  const InLibraryBadge(),
+                                ],
+                              ],
+                            ),
+                        ],
+                      ),
                     ),
-                  ),
-                  TrackCollectionQuickActions(
-                    track: track,
-                    hasLocalPlaybackCandidate: isInHistory || isInLocalLibrary,
-                  ),
-                ],
+                    GamepadSecondary(
+                      child: TrackCollectionQuickActions(
+                        track: track,
+                        hasLocalPlaybackCandidate:
+                            isInHistory || isInLocalLibrary,
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ),
           ),
@@ -1028,26 +1034,29 @@ extension _ArtistScreenSections on _ArtistScreenState {
               ),
               onClearSelection: showsSelectionBar ? exitSelectionMode : null,
               child: DesktopScrollArrows(
-                builder: (context, controller) => ListView.builder(
+                builder: (context, controller) => GamepadShelf(
                   controller: controller,
-                  scrollDirection: Axis.horizontal,
-                  padding: const EdgeInsets.symmetric(horizontal: 12),
-                  itemCount: albums.length,
-                  itemBuilder: (context, index) {
-                    final album = albums[index];
-                    return KeyedSubtree(
-                      key: ValueKey(album.id),
-                      child: _buildAlbumCard(
-                        context,
-                        album,
-                        colorScheme,
-                        sectionAlbums: albums,
-                        tileSize: tileSize,
-                        sectionHeight: sectionHeight,
-                        showTypeBadge: showTypeBadge,
-                      ),
-                    );
-                  },
+                  child: ListView.builder(
+                    controller: controller,
+                    scrollDirection: Axis.horizontal,
+                    padding: const EdgeInsets.symmetric(horizontal: 12),
+                    itemCount: albums.length,
+                    itemBuilder: (context, index) {
+                      final album = albums[index];
+                      return KeyedSubtree(
+                        key: ValueKey(album.id),
+                        child: _buildAlbumCard(
+                          context,
+                          album,
+                          colorScheme,
+                          sectionAlbums: albums,
+                          tileSize: tileSize,
+                          sectionHeight: sectionHeight,
+                          showTypeBadge: showTypeBadge,
+                        ),
+                      );
+                    },
+                  ),
                 ),
               ),
             ),
@@ -1160,63 +1169,83 @@ extension _ArtistScreenSections on _ArtistScreenState {
       label: showsSelectionBar
           ? context.l10n.a11ySelectAlbum(album.name)
           : context.l10n.a11yOpenAlbum(album.name),
-      child: GestureDetector(
-        onTap: () {
-          final kind = isDesktopPlatform
-              ? desktopClickKind()
-              : DesktopClick.replace;
-          if (isDesktopPlatform &&
-              (isSelectionMode || kind != DesktopClick.replace)) {
-            applyDesktopClick(
-              album.id,
-              kind == DesktopClick.replace ? DesktopClick.toggle : kind,
-              kind == DesktopClick.extend
-                  ? sectionAlbums.map((album) => album.id).toList()
-                  : const [],
-            );
-          } else if (isSelectionMode) {
+      child: GamepadTarget(
+        onActivate: () {
+          if (isSelectionMode) {
             toggleSelection(album.id);
           } else {
             _navigateToAlbum(album);
           }
         },
-        onLongPress: () {
-          if (!isSelectionMode) {
-            enterSelectionMode(album.id);
-          }
-        },
-        child: Container(
-          width: tileSize,
-          height: sectionHeight,
-          margin: const EdgeInsets.symmetric(horizontal: 4),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              SizedBox.square(
-                dimension: tileSize,
-                child: Stack(
-                  fit: StackFit.expand,
-                  children: [
-                    DownloadableCover(
-                      coverUrl: album.coverUrl,
-                      baseName: '${album.artists} - ${album.name}',
-                      enabled: !isSelectionMode,
-                      child: ClipRRect(
-                        borderRadius: BorderRadius.circular(8),
-                        child: album.coverUrl != null
-                            ? CachedCoverImage(
-                                imageUrl: album.coverUrl!,
-                                width: tileSize,
-                                height: tileSize,
-                                fit: BoxFit.cover,
-                                memCacheWidth: (tileSize * 2).round(),
-                                memCacheHeight: (tileSize * 2).round(),
-                                placeholder: (context, url) => ShimmerLoading(
-                                  child: Container(
-                                    color: colorScheme.surfaceContainerHighest,
+        child: GestureDetector(
+          onTap: () {
+            final kind = isDesktopPlatform
+                ? desktopClickKind()
+                : DesktopClick.replace;
+            if (isDesktopPlatform &&
+                (isSelectionMode || kind != DesktopClick.replace)) {
+              applyDesktopClick(
+                album.id,
+                kind == DesktopClick.replace ? DesktopClick.toggle : kind,
+                kind == DesktopClick.extend
+                    ? sectionAlbums.map((album) => album.id).toList()
+                    : const [],
+              );
+            } else if (isSelectionMode) {
+              toggleSelection(album.id);
+            } else {
+              _navigateToAlbum(album);
+            }
+          },
+          onLongPress: () {
+            if (!isSelectionMode) {
+              enterSelectionMode(album.id);
+            }
+          },
+          child: Container(
+            width: tileSize,
+            height: sectionHeight,
+            margin: const EdgeInsets.symmetric(horizontal: 4),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                SizedBox.square(
+                  dimension: tileSize,
+                  child: Stack(
+                    fit: StackFit.expand,
+                    children: [
+                      DownloadableCover(
+                        coverUrl: album.coverUrl,
+                        baseName: '${album.artists} - ${album.name}',
+                        enabled: !isSelectionMode,
+                        child: ClipRRect(
+                          borderRadius: BorderRadius.circular(8),
+                          child: album.coverUrl != null
+                              ? CachedCoverImage(
+                                  imageUrl: album.coverUrl!,
+                                  width: tileSize,
+                                  height: tileSize,
+                                  fit: BoxFit.cover,
+                                  memCacheWidth: (tileSize * 2).round(),
+                                  memCacheHeight: (tileSize * 2).round(),
+                                  placeholder: (context, url) => ShimmerLoading(
+                                    child: Container(
+                                      color:
+                                          colorScheme.surfaceContainerHighest,
+                                    ),
                                   ),
-                                ),
-                                errorWidget: (context, url, error) => Container(
+                                  errorWidget: (context, url, error) =>
+                                      Container(
+                                        color:
+                                            colorScheme.surfaceContainerHighest,
+                                        child: Icon(
+                                          Icons.album,
+                                          color: colorScheme.onSurfaceVariant,
+                                          size: 40,
+                                        ),
+                                      ),
+                                )
+                              : Container(
                                   color: colorScheme.surfaceContainerHighest,
                                   child: Icon(
                                     Icons.album,
@@ -1224,110 +1253,101 @@ extension _ArtistScreenSections on _ArtistScreenState {
                                     size: 40,
                                   ),
                                 ),
-                              )
-                            : Container(
-                                color: colorScheme.surfaceContainerHighest,
-                                child: Icon(
-                                  Icons.album,
-                                  color: colorScheme.onSurfaceVariant,
-                                  size: 40,
-                                ),
-                              ),
-                      ),
-                    ),
-                    if (isSelected || showsSelectionBar)
-                      Positioned.fill(
-                        child: AnimatedContainer(
-                          duration: const Duration(milliseconds: 200),
-                          decoration: BoxDecoration(
-                            borderRadius: BorderRadius.circular(8),
-                            color: isSelected
-                                ? colorScheme.primary.withValues(alpha: 0.3)
-                                : Colors.black.withValues(alpha: 0.1),
-                            border: isSelected
-                                ? Border.all(
-                                    color: colorScheme.primary,
-                                    width: 3,
-                                  )
-                                : null,
-                          ),
                         ),
                       ),
-                    if (showsSelectionBar)
-                      PositionedDirectional(
-                        top: 8,
-                        end: 8,
-                        child: AnimatedSelectionCheckbox(
-                          visible: true,
-                          selected: isSelected,
-                          colorScheme: colorScheme,
-                          size: 28,
-                          unselectedColor: colorScheme.surface.withValues(
-                            alpha: 0.9,
-                          ),
-                        ),
-                      ),
-                    if (showTypeBadge)
-                      PositionedDirectional(
-                        start: 6,
-                        bottom: 6,
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 6,
-                            vertical: 2,
-                          ),
-                          decoration: BoxDecoration(
-                            color: Colors.black.withValues(alpha: 0.7),
-                            borderRadius: BorderRadius.circular(4),
-                          ),
-                          child: Text(
-                            album.albumType == 'ep'
-                                ? context.l10n.releaseTypeEp
-                                : context.l10n.releaseTypeSingle,
-                            style: const TextStyle(
-                              color: Colors.white,
-                              fontSize: 10,
-                              fontWeight: FontWeight.w600,
+                      if (isSelected || showsSelectionBar)
+                        Positioned.fill(
+                          child: AnimatedContainer(
+                            duration: const Duration(milliseconds: 200),
+                            decoration: BoxDecoration(
+                              borderRadius: BorderRadius.circular(8),
+                              color: isSelected
+                                  ? colorScheme.primary.withValues(alpha: 0.3)
+                                  : Colors.black.withValues(alpha: 0.1),
+                              border: isSelected
+                                  ? Border.all(
+                                      color: colorScheme.primary,
+                                      width: 3,
+                                    )
+                                  : null,
                             ),
                           ),
                         ),
-                      ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 8),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Flexible(
-                      child: Text(
-                        album.name,
-                        style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                          fontWeight: FontWeight.w500,
+                      if (showsSelectionBar)
+                        PositionedDirectional(
+                          top: 8,
+                          end: 8,
+                          child: AnimatedSelectionCheckbox(
+                            visible: true,
+                            selected: isSelected,
+                            colorScheme: colorScheme,
+                            size: 28,
+                            unselectedColor: colorScheme.surface.withValues(
+                              alpha: 0.9,
+                            ),
+                          ),
                         ),
-                        maxLines: 2,
+                      if (showTypeBadge)
+                        PositionedDirectional(
+                          start: 6,
+                          bottom: 6,
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 6,
+                              vertical: 2,
+                            ),
+                            decoration: BoxDecoration(
+                              color: Colors.black.withValues(alpha: 0.7),
+                              borderRadius: BorderRadius.circular(4),
+                            ),
+                            child: Text(
+                              album.albumType == 'ep'
+                                  ? context.l10n.releaseTypeEp
+                                  : context.l10n.releaseTypeSingle,
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontSize: 10,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Flexible(
+                        child: Text(
+                          album.name,
+                          style: Theme.of(context).textTheme.bodyMedium
+                              ?.copyWith(fontWeight: FontWeight.w500),
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        album.totalTracks > 0
+                            ? '${album.releaseDate.length >= 4 ? album.releaseDate.substring(0, 4) : album.releaseDate} ${context.l10n.tracksCount(album.totalTracks)}'
+                            : album.releaseDate.length >= 4
+                            ? album.releaseDate.substring(0, 4)
+                            : album.releaseDate,
+                        style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                          color: colorScheme.onSurfaceVariant,
+                        ),
+                        maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                       ),
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      album.totalTracks > 0
-                          ? '${album.releaseDate.length >= 4 ? album.releaseDate.substring(0, 4) : album.releaseDate} ${context.l10n.tracksCount(album.totalTracks)}'
-                          : album.releaseDate.length >= 4
-                          ? album.releaseDate.substring(0, 4)
-                          : album.releaseDate,
-                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                        color: colorScheme.onSurfaceVariant,
-                      ),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),

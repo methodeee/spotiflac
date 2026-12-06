@@ -99,6 +99,18 @@ int APIENTRY wWinMain(_In_ HINSTANCE instance, _In_opt_ HINSTANCE prev,
   if (!window.Create(L"SpotiFLAC", origin, size)) {
     return EXIT_FAILURE;
   }
+  // A renamed copy alongside the standard executable shares the same data
+  // directory while starting directly in fullscreen.
+  wchar_t executable_path[MAX_PATH] = {};
+  if (GetModuleFileNameW(nullptr, executable_path, MAX_PATH) > 0) {
+    const std::wstring path(executable_path);
+    constexpr wchar_t suffix[] = L"-tv.exe";
+    const size_t suffix_length = (sizeof(suffix) / sizeof(wchar_t)) - 1;
+    if (path.size() >= suffix_length &&
+        _wcsicmp(path.c_str() + path.size() - suffix_length, suffix) == 0) {
+      window.SetWindowMode("fullscreen");
+    }
+  }
   window.SetQuitOnClose(true);
 
   ::MSG msg;

@@ -40,6 +40,45 @@ extension _HomeTabRecentUI on _HomeTabState {
     );
   }
 
+  bool get _placeRecentClearBesideSearch =>
+      isDesktopPlatform &&
+      !context.isSpotiFLAC &&
+      widget.mode == HomeTabMode.combined;
+
+  Widget _buildClearRecentButton(ColorScheme colorScheme) => ExpressiveButton(
+    text: true,
+    onPressed: () async {
+      // Clearing history is not undoable, so ask first.
+      final confirmed = await showAppDialog<bool>(
+        context: context,
+        builder: (dialogContext) => AppAlertDialog(
+          title: Text(dialogContext.l10n.dialogClearAll),
+          content: Text(dialogContext.l10n.recentClearAllMessage),
+          actions: [
+            AppDialogAction(
+              onPressed: () => Navigator.of(dialogContext).pop(false),
+              child: Text(dialogContext.l10n.dialogCancel),
+            ),
+            AppDialogAction(
+              filled: true,
+              isDestructive: true,
+              onPressed: () => Navigator.of(dialogContext).pop(true),
+              child: Text(dialogContext.l10n.dialogClearAll),
+            ),
+          ],
+        ),
+      );
+      if (confirmed != true) return;
+      await ref.read(recentAccessProvider.notifier).clearHistory();
+    },
+    child: Text(
+      context.l10n.dialogClearAll,
+      style: Theme.of(
+        context,
+      ).textTheme.labelLarge?.copyWith(color: colorScheme.primary),
+    ),
+  );
+
   Widget _buildRecentAccessHeader(
     _RecentAccessView view,
     ColorScheme colorScheme,
@@ -73,44 +112,8 @@ extension _HomeTabRecentUI on _HomeTabState {
                         ),
                       ),
               ),
-              if (uniqueItems.isNotEmpty)
-                ExpressiveButton(
-                  text: true,
-                  onPressed: () async {
-                    // Clearing history is not undoable, so ask first.
-                    final confirmed = await showAppDialog<bool>(
-                      context: context,
-                      builder: (dialogContext) => AppAlertDialog(
-                        title: Text(dialogContext.l10n.dialogClearAll),
-                        content: Text(dialogContext.l10n.recentClearAllMessage),
-                        actions: [
-                          AppDialogAction(
-                            onPressed: () =>
-                                Navigator.of(dialogContext).pop(false),
-                            child: Text(dialogContext.l10n.dialogCancel),
-                          ),
-                          AppDialogAction(
-                            filled: true,
-                            isDestructive: true,
-                            onPressed: () =>
-                                Navigator.of(dialogContext).pop(true),
-                            child: Text(dialogContext.l10n.dialogClearAll),
-                          ),
-                        ],
-                      ),
-                    );
-                    if (confirmed != true) return;
-                    await ref
-                        .read(recentAccessProvider.notifier)
-                        .clearHistory();
-                  },
-                  child: Text(
-                    context.l10n.dialogClearAll,
-                    style: Theme.of(context).textTheme.labelLarge?.copyWith(
-                      color: colorScheme.primary,
-                    ),
-                  ),
-                ),
+              if (uniqueItems.isNotEmpty && !_placeRecentClearBesideSearch)
+                _buildClearRecentButton(colorScheme),
             ],
           ),
           const SizedBox(height: 8),
@@ -376,59 +379,63 @@ extension _HomeTabRecentUI on _HomeTabState {
     final (typeIcon, typeLabel) = _recentAccessType(item);
     final isDownloaded = item.providerId == 'download';
 
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 6),
-      child: InkWell(
-        onTap: () => _navigateToRecentItem(item),
-        borderRadius: BorderRadius.circular(8),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 8),
-          child: Row(
-            children: [
-              _buildRecentAccessCover(
-                item,
-                colorScheme,
-                downloadFilePathByRecentKey,
-                fallbackIcon: typeIcon,
-                radius: 4,
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      item.name,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                        fontWeight: FontWeight.w500,
-                      ),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      _recentAccessSubtitle(item, typeLabel),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                        color: isDownloaded
-                            ? colorScheme.primary
-                            : colorScheme.onSurfaceVariant,
-                      ),
-                    ),
-                  ],
+    return GamepadRecentRow(
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 6),
+        child: InkWell(
+          onTap: () => _navigateToRecentItem(item),
+          borderRadius: BorderRadius.circular(8),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 8),
+            child: Row(
+              children: [
+                _buildRecentAccessCover(
+                  item,
+                  colorScheme,
+                  downloadFilePathByRecentKey,
+                  fallbackIcon: typeIcon,
+                  radius: 4,
                 ),
-              ),
-              AppIconButton(
-                tooltip: context.l10n.actionDismiss,
-                icon: Icon(
-                  Icons.close,
-                  size: 20,
-                  color: colorScheme.onSurfaceVariant,
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        item.name,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+                          fontWeight: FontWeight.w500,
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        _recentAccessSubtitle(item, typeLabel),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                          color: isDownloaded
+                              ? colorScheme.primary
+                              : colorScheme.onSurfaceVariant,
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
-                onPressed: () => _removeRecentAccessItem(item),
-              ),
-            ],
+                GamepadSecondary(
+                  child: AppIconButton(
+                    tooltip: context.l10n.actionDismiss,
+                    icon: Icon(
+                      Icons.close,
+                      size: 20,
+                      color: colorScheme.onSurfaceVariant,
+                    ),
+                    onPressed: () => _removeRecentAccessItem(item),
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
       ),

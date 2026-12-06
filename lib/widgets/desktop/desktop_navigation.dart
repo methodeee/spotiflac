@@ -1,3 +1,4 @@
+import 'package:spotiflac/widgets/desktop/gamepad_navigation.dart';
 import 'dart:ui' show lerpDouble;
 
 import 'package:flutter/cupertino.dart' show CupertinoIcons;
@@ -253,13 +254,16 @@ class DesktopShellLayout extends StatelessWidget {
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            DesktopSidebar(
-              destinations: destinations,
-              selected: selected,
-              onSelected: onSelected,
-              libraryLinks: libraryLinks,
-              onOpenLibraryLink: onOpenLibraryLink,
-              onOpenProfile: onOpenProfile,
+            GamepadZone(
+              zone: GamepadRegion.sidebar,
+              child: DesktopSidebar(
+                destinations: destinations,
+                selected: selected,
+                onSelected: onSelected,
+                libraryLinks: libraryLinks,
+                onOpenLibraryLink: onOpenLibraryLink,
+                onOpenProfile: onOpenProfile,
+              ),
             ),
             Expanded(
               key: const ValueKey('desktop-content'),
@@ -298,15 +302,17 @@ class DesktopShellLayout extends StatelessWidget {
                     Expanded(
                       child: ValueListenableBuilder<bool>(
                         valueListenable: desktopSidebarCollapsed,
-                        builder: (context, collapsed, _) =>
-                            DesktopNavigationRail(
-                              destinations: destinations,
-                              selected: selected,
-                              onSelected: onSelected,
-                              extended:
-                                  !collapsed &&
-                                  width >= desktopExpandedRailBreakpoint,
-                            ),
+                        builder: (context, collapsed, _) => GamepadZone(
+                          zone: GamepadRegion.sidebar,
+                          child: DesktopNavigationRail(
+                            destinations: destinations,
+                            selected: selected,
+                            onSelected: onSelected,
+                            extended:
+                                !collapsed &&
+                                width >= desktopExpandedRailBreakpoint,
+                          ),
+                        ),
                       ),
                     ),
                   ],
@@ -322,7 +328,7 @@ class DesktopShellLayout extends StatelessWidget {
             ],
           ),
         ),
-        playerBar,
+        GamepadZone(zone: GamepadRegion.player, child: playerBar),
       ],
     );
   }
